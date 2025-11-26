@@ -17,6 +17,7 @@ function App() {
       lanInstance.start()
         .then(() => setListening(true))
         .catch((e) => message.error(String(e)));
+      console.log("调用startDeviceIds");
       startDeviceIds();
     } else {
       lanInstance.stop()

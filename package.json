@@ -10,7 +10,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
+    "@tauri-apps/api": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-store": "^2.4.1",
     "antd": "^6.0.0",
@@ -18,7 +18,7 @@
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.9.3",
-    "@tauri-apps/cli": "^2",
+    "@tauri-apps/cli": "^2.9.4",
     "@types/estree": "^1.0.8",
     "typescript": "~5.6.2",
     "vite": "^6.0.3"

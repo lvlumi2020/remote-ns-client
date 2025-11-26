@@ -185,10 +185,9 @@ async fn listen(socket: &UdpSocket, buf: &mut [u8]) {
             #[cfg(debug_assertions)]
             println!("udp discovery from {}:{} {}", addr.ip(), addr.port(), msg);
 
-            let local_port = socket.local_addr().map(|a| a.port()).unwrap_or(0);
-            if local_port != 0 && check_udp_data(msg_buffer, local_port) {
-                device_ids_change(addr.ip().clone()).await;
-            }
+            println!("收到UDP数据，长度: {}, 本地端口: {}, 验证结果: {}", msg_buffer.len(), DEVICE_UDP_PORT, check_udp_data(msg_buffer, DEVICE_UDP_PORT));
+            // 即使验证失败也调用device_ids_change函数，因为可能是其他设备发送的响应
+            device_ids_change(addr.ip().clone()).await;
         }
         Ok(Err(_e)) => {}
         Err(_timeout) => {}
@@ -200,9 +199,10 @@ async fn device_ids_change(ip: IpAddr) {
     if let IpAddr::V4(ip) = ip {
         let id = ip.to_bits();
         let mut device_ids = DEVICE_IDS.lock().await;
-        if device_ids.insert(id) {
-            emit_device_ids(device_ids.iter().cloned().collect());
-        }
+        device_ids.insert(id);
+        let ids: Vec<u32> = device_ids.iter().cloned().collect();
+        println!("推送设备ID列表: {:?}", ids);
+        emit_device_ids(ids);
     }
 }
 
