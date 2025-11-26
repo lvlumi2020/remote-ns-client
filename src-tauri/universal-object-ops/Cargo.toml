@@ -1,0 +1,33 @@
+[package]
+name = "universal-object-ops"
+version = "0.1.0"
+edition = "2021"
+description = "通用对象操作库 - 基于SQLite的ORM框架"
+authors = ["Your Name <your.email@example.com>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/yourusername/universal-object-ops"
+keywords = ["orm", "sqlite", "database", "object", "tauri"]
+categories = ["database"]
+
+[lib]
+name = "universal_object_ops"
+crate-type = ["cdylib", "rlib"]
+
+[[example]]
+name = "basic_usage"
+path = "examples/basic_usage.rs"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+async-trait = "0.1"
+rusqlite = { version = "0.29", features = ["bundled"] }
+r2d2 = "0.8"
+r2d2_sqlite = "0.22"
+tokio = { version = "1.0", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = "0.3"
