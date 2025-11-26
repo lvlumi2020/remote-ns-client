@@ -20,8 +20,15 @@ fn get_app() -> Option<tauri::AppHandle> {
 
 /// 推送设备ID列表
 #[emit_fn]
-pub fn device_ids(ids: Vec<u32>) -> () {}
+pub fn device_ids(ids: Vec<u32>) -> () {
+    println!("推送设备ID列表: {:?}", ids);
+    if let Some(app) = get_app() {
+        let _ = app.emit("device_ids", ids);
+    }
+}
 
 /// 推送局域网服务运行状态
 #[emit_fn]
-pub fn lan_is_running(running: bool) -> () {}
+pub fn lan_is_running(running: bool) -> () {
+    println!("推送局域网服务运行状态: {:?}", running);
+}
