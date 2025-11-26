@@ -2,19 +2,26 @@ use crate::config::DEVICE_UDP_PORT;
 use crate::ipc::emit::{emit_device_ids, emit_lan_is_running};
 use get_if_addrs::{get_if_addrs, IfAddr, Ifv4Addr};
 use md5::{Digest, Md5};
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock};
+use std::time::{Instant, Duration as StdDuration};
 use tokio::net::UdpSocket;
 use tokio::sync::Mutex;
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout, Duration};
 use uuid::Uuid;
 
-pub static LAN_SERVICE: LazyLock<Mutex<LanService>> =
+pub static LAN_SERVICE: LazyLock<Mutex<LanService>> = 
     LazyLock::new(|| Mutex::new(LanService::new()));
-pub static DEVICE_IDS: LazyLock<Mutex<HashSet<u32>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
+// 存储设备ID和最后更新时间
+type DeviceInfo = (u32, Instant);
+pub static DEVICE_IDS: LazyLock<Mutex<HashMap<u32, Instant>>> = 
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+// 设备ID的过期时间（5秒）
+const DEVICE_EXPIRY_DURATION: StdDuration = StdDuration::from_secs(5);
 
 pub struct LanService {
     is_running: Arc<Mutex<bool>>,
@@ -86,6 +93,15 @@ impl LanService {
                 listen(&listener_socket, &mut buf).await;
             }
         }));
+
+        // 启动设备ID过期清理任务
+        let cleanup_run_flag = Arc::clone(&self.should_run);
+        tokio::spawn(async move {
+            while cleanup_run_flag.load(Ordering::Relaxed) {
+                cleanup_expired_devices().await;
+                sleep(Duration::from_secs(1)).await;
+            }
+        });
 
         *is_listening = true;
 
@@ -200,9 +216,10 @@ async fn device_ids_change(ip: IpAddr) {
     if let IpAddr::V4(ip) = ip {
         let id = ip.to_bits();
         let mut device_ids = DEVICE_IDS.lock().await;
-        if device_ids.insert(id) {
-            emit_device_ids(device_ids.iter().cloned().collect());
-        }
+        let now = Instant::now();
+        device_ids.insert(id, now);
+        // 推送所有活跃设备ID
+        emit_active_device_ids().await;
     }
 }
 
@@ -211,6 +228,37 @@ async fn device_ids_caler() {
     let mut device_ids = DEVICE_IDS.lock().await;
     device_ids.clear();
     emit_device_ids(Vec::new());
+}
+
+/// 清理过期设备ID
+async fn cleanup_expired_devices() {
+    let mut device_ids = DEVICE_IDS.lock().await;
+    let now = Instant::now();
+    let mut expired_ids = Vec::new();
+
+    // 找出所有过期设备
+    for (id, last_seen) in device_ids.iter() {
+        if now.duration_since(*last_seen) > DEVICE_EXPIRY_DURATION {
+            expired_ids.push(*id);
+        }
+    }
+
+    // 移除过期设备
+    for id in &expired_ids {
+        device_ids.remove(id);
+    }
+
+    // 如果有设备被移除，推送更新后的设备列表
+    if !expired_ids.is_empty() {
+        emit_active_device_ids().await;
+    }
+}
+
+/// 推送当前活跃的设备ID列表
+async fn emit_active_device_ids() {
+    let device_ids = DEVICE_IDS.lock().await;
+    let active_ids: Vec<u32> = device_ids.keys().cloned().collect();
+    emit_device_ids(active_ids);
 }
 
 /// 编码验证数据

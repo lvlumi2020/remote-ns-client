@@ -11,6 +11,7 @@ function App() {
   const [listening, setListening] = useState(false);
 
   const { deviceIds, startDeviceIds, stopDeviceIds } = useDeviceIds();
+  console.log('当前设备ID列表:', deviceIds);
 
   useEffect(() => {
     if (activeTab === "lan") {

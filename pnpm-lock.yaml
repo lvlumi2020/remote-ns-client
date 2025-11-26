@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       '@tauri-apps/api':
-        specifier: ^2
+        specifier: ^2.9.0
         version: 2.9.0
       '@tauri-apps/plugin-opener':
         specifier: ^2
@@ -28,7 +28,7 @@ importers:
         specifier: ^2.9.3
         version: 2.10.2(@babel/core@7.28.5)(preact@10.27.2)(vite@6.4.1)
       '@tauri-apps/cli':
-        specifier: ^2
+        specifier: ^2.9.4
         version: 2.9.4
       '@types/estree':
         specifier: ^1.0.8
